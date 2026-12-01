@@ -15,3 +15,5 @@ rtlgenrandom*
 steamclient.exp
 steamclient.lib
 out/*
+# cross compile deps (see the README cross compile section)
+/protobuf-*/

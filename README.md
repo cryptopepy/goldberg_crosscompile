@@ -6,6 +6,35 @@ You replace the steam api .dll or .so with mine (for complete steps see the [Rel
 
 If you are a game developper and made the mistake of depending too much on the steam api and want to release of version of your game without it and don't want to rewrite your game, this is for you. It is licenced LGPLv3+ so the only source code you need to publish is the source code of this emulator (and only if you make modification to it).
 
+## Cross compiling the windows x64 dll on linux
+
+Packages needed (debian/ubuntu):
+
+```
+sudo apt install g++-mingw-w64-x86-64-posix protobuf-compiler cmake ninja-build curl
+```
+
+The windows x64 protobuf runtime can't be the host's protobuf and MSVC built libraries don't link with mingw, so it's built from source. `build_win_cross.sh` downloads and builds it automatically on the first run, but it can also be done by hand (this is protobuf 3.21.x to match the host protoc):
+
+```
+curl -fsSL -o protobuf-3.21.12.tar.gz \
+  https://github.com/protocolbuffers/protobuf/releases/download/v21.12/protobuf-cpp-3.21.12.tar.gz
+tar xzf protobuf-3.21.12.tar.gz
+cmake -S protobuf-3.21.12 -B protobuf-build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=$PWD/toolchain_mingw64_x64.cmake -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=$PWD/protobuf-x64-mingw -Dprotobuf_BUILD_TESTS=OFF \
+  -Dprotobuf_BUILD_PROTOC_BINARIES=OFF -Dprotobuf_BUILD_SHARED_LIBS=OFF -Dprotobuf_WITH_ZLIB=OFF
+cmake --build protobuf-build --target install --parallel
+```
+
+Then build the dll, which ends up in `release/steam_api64.dll`:
+
+```
+./build_win_cross.sh
+```
+
+It builds protobuf itself when it can't find it, use `PROTOBUF_PREFIX` to point at an existing windows x64 protobuf build, e.g. `PROTOBUF_PREFIX=$PWD/protobuf-x64-mingw ./build_win_cross.sh`.
+
 ## How to use
 
 Replace the steam_api(64).dll (libsteam_api.so on linux) from the game with mine. For linux make sure that if the original api is 32 bit you use a 32 bit build and if it's 64 bit you use a 64 bit build.
