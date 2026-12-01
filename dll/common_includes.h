@@ -56,6 +56,7 @@
     #include <processthreadsapi.h>
     #include <windows.h>
     #include <direct.h>
+    #include <sys/stat.h> // mingw doesn't get _S_IFDIR through direct.h/windows.h like MSVC does
     #include <iphlpapi.h> // Include winsock2 before this, or winsock2 iphlpapi will be unavailable
     #include <shlobj.h>
 
@@ -165,6 +166,56 @@ inline void reset_LastError()
 
 #include <string.h>
 #include <stdio.h>
+
+// Taking a wchar_t path in the file stream constructors/open() is an MSVC extension which
+// mingw-w64's libstdc++ doesn't have. Its basic_filebuf does have a wide open() overload
+// though, so forward to that one instead of dropping down to a narrow path.
+#if defined(__MINGW32__)
+namespace emu {
+class ifstream : public std::ifstream
+{
+public:
+    ifstream() {}
+    explicit ifstream(const std::wstring &path, std::ios_base::openmode mode = std::ios_base::in) { open(path, mode); }
+    explicit ifstream(const std::string &path, std::ios_base::openmode mode = std::ios_base::in) : std::ifstream(path, mode) {}
+
+    void open(const std::wstring &path, std::ios_base::openmode mode = std::ios_base::in)
+    {
+        if (!rdbuf()->open(path.c_str(), mode | std::ios_base::in)) setstate(std::ios_base::failbit);
+        else clear();
+    }
+
+    void open(const std::string &path, std::ios_base::openmode mode = std::ios_base::in)
+    {
+        std::ifstream::open(path, mode);
+    }
+};
+
+class ofstream : public std::ofstream
+{
+public:
+    ofstream() {}
+    explicit ofstream(const std::wstring &path, std::ios_base::openmode mode = std::ios_base::out) { open(path, mode); }
+    explicit ofstream(const std::string &path, std::ios_base::openmode mode = std::ios_base::out) : std::ofstream(path, mode) {}
+
+    void open(const std::wstring &path, std::ios_base::openmode mode = std::ios_base::out)
+    {
+        if (!rdbuf()->open(path.c_str(), mode | std::ios_base::out)) setstate(std::ios_base::failbit);
+        else clear();
+    }
+
+    void open(const std::string &path, std::ios_base::openmode mode = std::ios_base::out)
+    {
+        std::ofstream::open(path, mode);
+    }
+};
+}
+#else
+namespace emu {
+using std::ifstream;
+using std::ofstream;
+}
+#endif
 
 inline std::string ascii_to_lowercase(std::string data) {
     std::transform(data.begin(), data.end(), data.begin(),

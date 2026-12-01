@@ -238,6 +238,23 @@ int GetFriendCount( EFriendFlags eFriendFlags )
 // iFriend is a index of range [0, GetFriendCount())
 // iFriendsFlags must be the same value as used in GetFriendCount()
 // the returned CSteamID can then be used by all the functions below to access details about the user
+// iFriend is a index of range [0, GetFriendCount())
+// iFriendsFlags must be the same value as used in GetFriendCount()
+// the returned CSteamID can then be used by all the functions below to access details about the user
+#if defined(__MINGW32__)
+    // sdk_includes/steamtypes.h turns struct returning virtuals into "void f(returnType&, ...)"
+    // when compiling with gcc on windows so that the vtable matches the one MSVC compiled games
+    // expect. Implement the resulting pure virtuals by forwarding to the regular signatures.
+    void GetFriendByIndex( CSteamID& ret, int iFriend, EFriendFlags eFriendFlags ) { ret = GetFriendByIndex(iFriend, eFriendFlags); }
+    void GetFriendByIndex( CSteamID& ret, int iFriend, int iFriendFlags ) { ret = GetFriendByIndex(iFriend, iFriendFlags); }
+    void GetClanByIndex( CSteamID& ret, int iClan ) { ret = GetClanByIndex(iClan); }
+    void GetFriendFromSourceByIndex( CSteamID& ret, CSteamID steamIDSource, int iFriend ) { ret = GetFriendFromSourceByIndex(steamIDSource, iFriend); }
+    void GetClanOwner( CSteamID& ret, CSteamID steamIDClan ) { ret = GetClanOwner(steamIDClan); }
+    void GetClanOfficerByIndex( CSteamID& ret, CSteamID steamIDClan, int iOfficer ) { ret = GetClanOfficerByIndex(steamIDClan, iOfficer); }
+    void GetCoplayFriend( CSteamID& ret, int iCoplayFriend ) { ret = GetCoplayFriend(iCoplayFriend); }
+    void GetChatMemberByIndex( CSteamID& ret, CSteamID steamIDClan, int iUser ) { ret = GetChatMemberByIndex(steamIDClan, iUser); }
+#endif
+
 CSteamID GetFriendByIndex( int iFriend, int iFriendFlags )
 {
     PRINT_DEBUG("Steam_Friends::GetFriendByIndex\n");

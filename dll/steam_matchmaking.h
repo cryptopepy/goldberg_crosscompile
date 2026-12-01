@@ -523,6 +523,13 @@ void AddRequestLobbyListSlotsAvailableFilter()
     
 }
 
+#if defined(__MINGW32__)
+    // See the note in steam_friends.h about the struct return shims in steamtypes.h.
+    void GetLobbyByIndex( CSteamID& ret, int iLobby ) { ret = GetLobbyByIndex(iLobby); }
+    void GetLobbyMemberByIndex( CSteamID& ret, CSteamID steamIDLobby, int iMember ) { ret = GetLobbyMemberByIndex(steamIDLobby, iMember); }
+    void GetLobbyOwner( CSteamID& ret, CSteamID steamIDLobby ) { ret = GetLobbyOwner(steamIDLobby); }
+#endif
+
 // returns the CSteamID of a lobby, as retrieved by a RequestLobbyList call
 // should only be called after a LobbyMatchList_t callback is received
 // iLobby is of the range [0, LobbyMatchList_t::m_nLobbiesMatching)
